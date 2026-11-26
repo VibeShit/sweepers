@@ -192,6 +192,8 @@ input:focus { border-color: var(--accent); }
 .room-code b { letter-spacing: 0.12em; font-size: 1.05rem; }
 #game-label { overflow: hidden; text-overflow: ellipsis; }
 .spacer { flex: 1; }
+[data-theme='classic'] .topbar { background: #c0c0c0; border-bottom: 2px solid #808080; }
+[data-theme='classic'] #game .topbar { grid-column: 1 / 3; }
 
 /* ---------- lobby ---------- */
 
@@ -376,13 +378,19 @@ body.pressing #board { cursor: pointer; }
   #game.active { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
   #game .topbar { grid-column: 1; padding: 6px 10px; min-height: 48px; }
   #game-label { display: none; }
-  .side { border-left: none; border-top: 1px solid var(--line); max-height: 30dvh; flex-direction: row; overflow-x: auto; padding: 8px; }
-  #side-list { flex-direction: row; gap: 6px; }
-  #side-list > * { min-width: 150px; }
+  .side { border-left: none; border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
+  #side-list { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #side-list > * { min-width: 140px; flex: none; }
+  #side-list > .specs, .side-title.small { display: none; }
   .side-title { display: none; }
   .bar.big { display: none; }
-  .mini { max-height: 70px; }
-  .emotes { grid-template-columns: repeat(2, 1fr); margin: 0 0 0 auto; flex: none; }
+  .score-row { padding: 5px 8px; }
+  .racer { padding: 5px; gap: 4px; }
+  .mini { max-height: 56px; }
+  .emotes { display: flex; margin: 0; justify-content: space-between; }
+  .emote-btn { flex: 1; font-size: 1rem; padding: 3px 0; }
+  .fab { bottom: 10px; right: 10px; }
+  .banner { bottom: 76px; }
   .led { font-size: 1.35rem; min-width: 52px; }
   .face { width: 38px; height: 38px; font-size: 1.35rem; }
   .hud-sub { top: 60px; }

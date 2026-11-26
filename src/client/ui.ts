@@ -216,7 +216,7 @@ export function renderBanner(): void {
   else if (g?.mode === 'race' && state.watching !== state.you && state.watching) t = `👁 Watching ${esc(state.players.find((o) => o.id === state.watching)?.name ?? '')}${p?.playing ? ' — <button class="link" data-act="watch" data-id="' + state.you + '">back to my board</button>' : ''}`;
   else if (g?.mode === 'race' && p?.stats.dead && state.phase === 'playing') t = '💀 You\'re out! Click a board on the right to watch.';
   else if (g?.mode === 'race' && p?.stats.finished != null && state.phase === 'playing') t = `🏁 Finished in ${fmtMs(p.stats.finished)}! Waiting for the others…`;
-  else if (g?.mode === 'coop' && !g.startAt && state.phase === 'playing') t = 'Click any tile to start';
+  else if (g?.mode === 'coop' && !g.startAt && state.phase === 'playing') t = 'Open any tile to start';
   const el = $('banner');
   if (el.dataset.h !== t) {
     el.dataset.h = t;
@@ -386,19 +386,20 @@ export function resultsModal(r: Result): void {
   const facts: string[] = [`⏱ ${fmtMs(r.timeMs)}`, `3BV ${r.bbbv}`];
   if (r.won && r.mode !== 'battle' && secs > 0) facts.push(`3BV/s ${(r.bbbv / secs).toFixed(2)}`);
   if (mine && mine.clicks && r.mode !== 'battle') facts.push(`Your clicks ${mine.clicks}`);
-  const col = r.mode === 'battle' ? 'Score' : r.mode === 'race' ? 'Time' : 'Opened';
+  const col = r.mode === 'battle' ? 'Score' : 'Time';
   const rows = r.ranking.map((x) => {
     const main = r.mode === 'battle' ? String(x.score) : r.mode === 'race' ? (x.time != null ? fmtMs(x.time) : x.dead ? '💀' : 'DNF') : String(x.revealed);
     const medal = r.mode === 'coop' ? '' : ['🥇', '🥈', '🥉'][x.place - 1] ?? x.place;
     return `<tr class="${x.id === state.you ? 'me' : ''}"><td>${medal}</td><td><span class="dot" style="--c:${x.color}"></span>${esc(x.name)}</td>
-      <td><b>${main}</b></td><td>${x.revealed}</td><td>${x.hits ? `💥${x.hits}` : ''}</td><td>${x.clicks}</td></tr>`;
+      ${r.mode === 'coop' ? '' : `<td><b>${main}</b></td>`}<td>${x.revealed}</td><td>${x.hits ? `💥${x.hits}` : ''}</td><td>${x.clicks}</td></tr>`;
   }).join('');
-  const lb = r.lbRank ? `<div class="lb-badge">🏆 #${r.lbRank} on the ${esc(r.lbCategory?.replace(':', ' · ') ?? '')} leaderboard!</div>` : '';
+  const [kind, diff] = (r.lbCategory ?? ':').split(':');
+  const lb = r.lbRank ? `<div class="lb-badge">🏆 #${r.lbRank} on the ${DIFFS[diff as keyof typeof DIFFS]?.name ?? ''} ${esc(kind)} leaderboard!</div>` : '';
   openModal(`
     <h2 class="result-title">${title}</h2>
     <div class="facts">${facts.map((f) => `<span>${f}</span>`).join('')}</div>
     ${lb}
-    <table class="results"><thead><tr><th></th><th>Player</th><th>${col}</th><th>Opened</th><th>Mines</th><th>Clicks</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="results"><thead><tr><th></th><th>Player</th>${r.mode === 'coop' ? '' : `<th>${col}</th>`}<th>Opened</th><th>Mines</th><th>Clicks</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="modal-actions">
       ${isHost ? '<button class="btn primary big" data-act="again">↻ Play again</button><button class="btn" data-act="to-lobby">Lobby</button>' : '<span class="muted">Waiting for the host…</span>'}
       <button class="btn" data-act="close">View board</button>

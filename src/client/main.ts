@@ -13,6 +13,7 @@ import {
 } from './ui';
 
 const view = new BoardCanvas($<HTMLCanvasElement>('board'));
+view.minCell = matchMedia('(pointer: coarse)').matches ? 26 : 8;
 let net: Net | null = null;
 let screen: 'home' | 'lobby' | 'game' = 'home';
 let flagMode = false;

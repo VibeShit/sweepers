@@ -208,12 +208,16 @@ export class BoardCanvas {
   }
 
   /** Fit the board on screen, leaving `top` CSS px free for the HUD. */
+  /** Never fit cells smaller than this (CSS px); bigger boards then need panning. */
+  minCell = 8;
+
   fit(w: number, h: number, top = 104): void {
     const pad = 12 * this.dpr, t = top * this.dpr;
     const cs = Math.floor(Math.min((this.W - pad * 2) / w, (this.H - pad - t) / h, 44 * this.dpr));
-    this.cs = Math.max(Math.round(8 * this.dpr), cs);
+    this.cs = Math.max(Math.round(this.minCell * this.dpr), cs);
     this.ox = Math.round((this.W - w * this.cs) / 2);
     this.oy = Math.round(Math.max(t, (this.H - h * this.cs) / 2));
+    if (this.oy + h * this.cs > this.H) this.oy = Math.round(Math.min(t, (this.H - h * this.cs) / 2));
     this.manual = false;
   }
 
@@ -324,7 +328,7 @@ export class BoardCanvas {
         g.fillRect(px, py, s, s);
       } else g.drawImage(open, px, py);
       if (o.tint && b.by[i] >= 0 && v <= 8) {
-        g.globalAlpha = t.bevel ? 0.28 : 0.2;
+        g.globalAlpha = 0.2;
         g.fillStyle = o.colorOf(b.by[i]);
         g.fillRect(px, py, s, s);
         g.globalAlpha = 1;
