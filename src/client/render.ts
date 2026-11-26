@@ -3,7 +3,9 @@ import { CELL } from '../shared/constants';
 import { fx } from './fx';
 import type { ClientBoard } from './state';
 
-export type ThemeId = 'night' | 'classic';
+const FONT = '"Rubik", system-ui, sans-serif';
+
+export type ThemeId = 'night' | 'classic' | 'mono';
 
 export interface Theme {
   frame: string;
@@ -18,8 +20,11 @@ export interface Theme {
   mineHi: string;
   boom: string;
   pole: string;
-  /** true = sharp classic bevels, false = rounded chunky tiles */
+  /** true = sharp classic bevels, false = rounded chunky tiles (or flat ones, see `flat`) */
   bevel: boolean;
+  /** Flat outlined tiles, no glow. */
+  flat: boolean;
+  font: string;
   miniHidden: string;
   miniOpen: string;
 }
@@ -29,17 +34,23 @@ export const THEMES: Record<ThemeId, Theme> = {
     frame: '#0b0f1c', hidden: '#3b4b78', hiddenHi: '#4b5f96', hiddenLight: '#6377b0', hiddenDark: '#232d4d',
     open: '#151b2e', openLine: '#1e263f',
     nums: ['', '#5fb4ff', '#5ee38f', '#ff6b7a', '#c592ff', '#ffab4d', '#3fe0d0', '#f4f4f5', '#9aa3b8'],
-    mine: '#e8ecf7', mineHi: '#ffffff', boom: '#c62f3c', pole: '#d9def0', bevel: false, miniHidden: '#3b4b78', miniOpen: '#151b2e',
+    mine: '#e8ecf7', mineHi: '#ffffff', boom: '#c62f3c', pole: '#d9def0', bevel: false, flat: false, font: FONT, miniHidden: '#3b4b78', miniOpen: '#151b2e',
   },
   classic: {
     frame: '#808080', hidden: '#c0c0c0', hiddenHi: '#d0d0d0', hiddenLight: '#ffffff', hiddenDark: '#808080',
     open: '#c0c0c0', openLine: '#8a8a8a',
     nums: ['', '#0000ff', '#008000', '#ff0000', '#000080', '#800000', '#008080', '#000000', '#808080'],
-    mine: '#000000', mineHi: '#ffffff', boom: '#ff0000', pole: '#000000', bevel: true, miniHidden: '#a8a8a8', miniOpen: '#dcdcdc',
+    mine: '#000000', mineHi: '#ffffff', boom: '#ff0000', pole: '#000000', bevel: true, flat: false, font: FONT, miniHidden: '#a8a8a8', miniOpen: '#dcdcdc',
+  },
+  mono: {
+    frame: '#000000', hidden: '#1f1f1f', hiddenHi: '#2a2a2a', hiddenLight: '#383838', hiddenDark: '#0a0a0a',
+    open: '#000000', openLine: '#141414',
+    nums: ['', '#52a8ff', '#3dd68c', '#ff6166', '#bf7af0', '#ffb224', '#3ee0d0', '#ededed', '#a1a1a1'],
+    mine: '#ededed', mineHi: '#ffffff', boom: '#e5484d', pole: '#ededed', bevel: false, flat: true, font: '"Geist", system-ui, sans-serif',
+    miniHidden: '#262626', miniOpen: '#000000',
   },
 };
 
-const FONT = '"Rubik", system-ui, sans-serif';
 
 function mk(s: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -62,6 +73,18 @@ function drawHidden(s: number, t: Theme, hover: boolean): HTMLCanvasElement {
     g.beginPath(); g.moveTo(0, 0); g.lineTo(s, 0); g.lineTo(s - b, b); g.lineTo(b, b); g.lineTo(b, s - b); g.lineTo(0, s); g.fill();
     g.fillStyle = t.hiddenDark;
     g.beginPath(); g.moveTo(s, s); g.lineTo(0, s); g.lineTo(b, s - b); g.lineTo(s - b, s - b); g.lineTo(s - b, b); g.lineTo(s, 0); g.fill();
+    return c;
+  }
+  if (t.flat) {
+    const pad = Math.max(1, Math.round(s * 0.06)), lw = Math.max(1, Math.round(s / 32));
+    g.fillStyle = t.open;
+    g.fillRect(0, 0, s, s);
+    roundRect(g, pad + lw / 2, pad + lw / 2, s - pad * 2 - lw, s - pad * 2 - lw, s * 0.14);
+    g.fillStyle = hover ? t.hiddenHi : t.hidden;
+    g.fill();
+    g.strokeStyle = hover ? '#555555' : t.hiddenLight;
+    g.lineWidth = lw;
+    g.stroke();
     return c;
   }
   const pad = Math.max(1, s * 0.05), r = s * 0.2, lip = Math.max(1, Math.round(s * 0.09));
@@ -100,10 +123,10 @@ function drawOpen(s: number, t: Theme): HTMLCanvasElement {
 
 function drawNumber(s: number, t: Theme, n: number): HTMLCanvasElement {
   const [c, g] = mk(s);
-  g.font = `${t.bevel ? 800 : 700} ${Math.round(s * 0.64)}px ${FONT}`;
+  g.font = `${t.bevel ? 800 : t.flat ? 600 : 700} ${Math.round(s * (t.flat ? 0.56 : 0.64))}px ${t.font}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  if (!t.bevel) {
+  if (!t.bevel && !t.flat) {
     g.shadowColor = t.nums[n];
     g.shadowBlur = s * 0.18;
   }
@@ -293,6 +316,11 @@ export class BoardCanvas {
     else {
       roundRect(g, ox - fr, oy - fr, w * s + fr * 2, h * s + fr * 2, fr * 1.5);
       g.fill();
+      if (t.flat) {
+        g.strokeStyle = t.hiddenLight;
+        g.lineWidth = Math.max(1, Math.round(this.dpr));
+        g.stroke();
+      }
     }
     const hidden = this.tile('h', () => drawHidden(s, t, false));
     const hiddenHover = this.tile('hh', () => drawHidden(s, t, true));

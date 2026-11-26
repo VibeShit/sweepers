@@ -353,6 +353,7 @@ export function prefsModal(): void {
     <div class="opt"><span>Theme</span><div class="seg">
       <button class="${prefs.theme === 'night' ? 'on' : ''}" data-act="theme" data-v="night">🌙 Night</button>
       <button class="${prefs.theme === 'classic' ? 'on' : ''}" data-act="theme" data-v="classic">🪟 Classic</button>
+      <button class="${prefs.theme === 'mono' ? 'on' : ''}" data-act="theme" data-v="mono">◼ Mono</button>
     </div></div>
     <div class="opt"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.05" value="${prefs.volume}"></div>
     ${row('Click a number to chord', 'pref-chord', prefs.chordClick)}

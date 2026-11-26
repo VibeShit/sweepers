@@ -80,5 +80,6 @@ scripts/           build-client.mjs, sim.ts/sim.mjs, smoke.mjs.
 - Cell deltas are flat `[index, value, openerId, ...]` triples. The first index of a delta is treated by the client as the ripple origin for the reveal animation.
 - New client actions: add a `data-act="name"` button in `ui.ts`/`index.html` and a `case` in the click switch in `main.ts`.
 - New settings: add to `Settings` + `DEFAULT_SETTINGS`, validate in `Game.applySettings`, render in `ui.ts#settingsHtml`, label in `settingsLabel`.
+- Themes: `night`, `classic`, `mono` (black, Geist, flat outlined tiles). A theme = CSS variables under `:root[data-theme='…']` + overrides in style.css, an entry in `render.ts#THEMES`, and a button in `ui.ts#prefsModal`.
 - Style: 2-space indent, single quotes, semicolons, no frameworks, no new dependencies without a strong reason. Colors in CSS are variables per theme (`:root` / `[data-theme='classic']`); canvas colors are in `render.ts#THEMES`.
 - Commit in small, focused steps with a descriptive message.
