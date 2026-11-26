@@ -1,5 +1,5 @@
 // Client entry: routing, server message handling, input, effects dispatch and the render loop.
-import { CELL, DIFFS, EMOTES, type DiffId, type Mode } from '../shared/constants';
+import { CELL, DIFFS, EMOTES, LIVES_MAX, type DiffId, type Mode } from '../shared/constants';
 import type { ClientMsg, LbEntry, RoomSummary, ServerMsg } from '../shared/protocol';
 import { sfx, setVolume, unlockAudio } from './audio';
 import { confettiBurst, explode, floatText, fx, ring, sparkle, stepFx } from './fx';
@@ -695,6 +695,7 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target as HTMLInputElement;
+  if (t.hasAttribute('data-lives') && t.value) return send({ t: 'set', settings: { lives: Math.max(1, Math.min(LIVES_MAX, Math.round(Number(t.value)))) } });
   const k = t.dataset.custom;
   if (k) send({ t: 'set', settings: { diff: 'custom', [k]: Number(t.value) } });
 });
@@ -722,6 +723,8 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('focusout', (e) => {
   if ((e.target as HTMLElement).closest('#game-chat')) $('game-chat').classList.remove('typing');
+  // the settings panel doesn't re-render while one of its inputs has focus; catch up once it loses it
+  if ((e.target as HTMLElement).closest('#lobby-settings')) setTimeout(() => screen === 'lobby' && renderLobby());
 });
 
 window.addEventListener('popstate', route);

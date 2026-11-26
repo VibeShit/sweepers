@@ -1,6 +1,6 @@
 // DOM rendering: home, lobby, game HUD/sidebar, chat, toasts and modals.
 // Clicks are handled by delegation in main.ts via data-act attributes.
-import { DIFFS, EMOTES, LIMITS, LIVES_OPTIONS, MAX_PLAYERS, MODES, PLAYER_COLORS, maxMines, settingsLabel } from '../shared/constants';
+import { DIFFS, EMOTES, LIMITS, LIVES_MAX, LIVES_OPTIONS, MAX_PLAYERS, MODES, PLAYER_COLORS, maxMines, settingsLabel } from '../shared/constants';
 import type { LbEntry, PlayerInfo, Result, RoomSummary } from '../shared/protocol';
 import { prefs, stats } from './prefs';
 import { drawMini, THEMES } from './render';
@@ -119,7 +119,9 @@ function settingsHtml(isHost: boolean): string {
       <label>Mines <input type="number" data-custom="mines" min="${LIMITS.minMines}" max="${maxMines(s.w, s.h)}" value="${s.mines}" ${dis}></label>
     </div>` : `<div class="muted dims">${s.w}×${s.h} · ${s.mines} mines</div>`;
   const extra = s.mode === 'coop'
-    ? `<div class="opt"><span>Shared lives</span>${seg('lives', LIVES_OPTIONS.map((n) => [String(n), n ? String(n) : '∞']), String(s.lives))}</div>`
+    ? `<div class="opt"><span>Shared lives</span><span class="lives-opt">${seg('lives', LIVES_OPTIONS.map((n) => [String(n), n ? String(n) : '∞']), String(s.lives))}
+        <input type="number" class="lives-input ${LIVES_OPTIONS.includes(s.lives) ? '' : 'on'}" data-lives min="1" max="${LIVES_MAX}" placeholder="Custom"
+          value="${LIVES_OPTIONS.includes(s.lives) ? '' : s.lives}" title="Custom number of lives (1–${LIVES_MAX})" ${dis}></span></div>`
     : s.mode === 'race'
       ? `<div class="opt"><span>Hitting a mine</span>${seg('rule', [['death', '💀 You\'re out'], ['penalty', '+10s penalty']], s.raceRule)}</div>`
       : '<div class="opt muted">Each tile you open = 1 point. A mine = −10 and a 2s stun. Flags are private.</div>';
@@ -180,7 +182,10 @@ export function renderHud(now: number): void {
   face.title = state.phase === 'over' && state.you === state.host ? 'Play again' : '';
   // sub line: lives / deadline / score
   const sub: string[] = [];
-  if (g.mode === 'coop' && g.livesLeft >= 0) sub.push(`<span class="lives">${'❤️'.repeat(g.livesLeft)}${'🖤'.repeat(Math.max(0, g.settings.lives - g.livesLeft))}</span>`);
+  if (g.mode === 'coop' && g.livesLeft >= 0) {
+    const n = g.settings.lives;
+    sub.push(n <= 6 ? `<span class="lives">${'❤️'.repeat(g.livesLeft)}${'🖤'.repeat(Math.max(0, n - g.livesLeft))}</span>` : `<span class="lives">❤️ ${g.livesLeft}/${n}</span>`);
+  }
   if (g.mode === 'coop' && g.livesLeft < 0) sub.push('<span class="muted">∞ lives</span>');
   if (g.mode === 'battle' && p?.playing) sub.push(`<span>Score <b>${p.stats.score}</b></span>`);
   if (g.mode === 'race' && b) sub.push(`<span>${Math.floor((b.opened / (g.w * g.h - g.mines)) * 100)}%</span>`);

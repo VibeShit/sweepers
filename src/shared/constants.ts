@@ -42,6 +42,8 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const LIVES_OPTIONS = [1, 3, 5, 0];
+/** Custom lives go up to this. */
+export const LIVES_MAX = 99;
 
 export const MAX_PLAYERS = 8;
 export const MAX_SPECTATORS = 16;

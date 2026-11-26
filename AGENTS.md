@@ -62,7 +62,7 @@ scripts/           build-client.mjs, sim.ts/sim.mjs, smoke.mjs.
 
 ## Game rules in one screen
 
-- Modes: **coop** (one shared board, shared lives `settings.lives`, 0 = unlimited; first click generates the board so it is always an opening), **race** (identical boards per player, pre-opened start cell, 3s countdown; `raceRule` death = out, penalty = +10s; after the first finisher the rest get `RACE_GRACE_MS`), **battle** (one shared board, pre-opened start, +1 per safe cell opened incl. cascades, mine = `BATTLE_MINE_POINTS` + stun, flags private per player).
+- Modes: **coop** (one shared board, shared lives `settings.lives` (presets 1/3/5/∞ or custom up to `LIVES_MAX`; 0 = unlimited); first click generates the board so it is always an opening), **race** (identical boards per player, pre-opened start cell, 3s countdown; `raceRule` death = out, penalty = +10s; after the first finisher the rest get `RACE_GRACE_MS`), **battle** (one shared board, pre-opened start, +1 per safe cell opened incl. cascades, mine = `BATTLE_MINE_POINTS` + stun, flags private per player).
 - Race boards share one layout, so a racer still running must never see another board (or its booms): `Game.seesBoard` filters `view()`, and board messages go through `Game.emitBoard`. Racers get the full view once they finish or die, everyone at round end. The sidebar uses `PlayerStats.progress` for hidden boards. If all running racers disconnect, `deadline` drops to `RACE_AWAY_MS` (restored to `graceDeadline` on reconnect).
 - Hitting a mine you survive stuns you for `STUN_MS`; the cell becomes `CELL.BOOM` which counts as a known mine for chords/counters.
 - `flag` messages carry the desired state (`on`), so two players flagging the same cell at once don't cancel out.

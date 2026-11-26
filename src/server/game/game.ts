@@ -1,7 +1,7 @@
 // Pure game simulation: players, settings, rounds, boards, scoring. No Cloudflare APIs, no Date.now()
 // (the room sets `now` before every call) so it also runs in Node for scripts/sim.
 import {
-  BATTLE_MINE_POINTS, CHAT_MAX, COUNTDOWN_MS, DEFAULT_SETTINGS, DIFFS, EMOTES, LIMITS, LIVES_OPTIONS, MAX_PLAYERS,
+  BATTLE_MINE_POINTS, CHAT_MAX, COUNTDOWN_MS, DEFAULT_SETTINGS, DIFFS, EMOTES, LIMITS, LIVES_MAX, MAX_PLAYERS,
   MAX_SPECTATORS, NAME_MAX, NOGUESS_WORK, PLAYER_COLORS, RACE_PENALTY_MS, STUN_MS, maxMines, type Settings,
 } from '../../shared/constants';
 import type { ClientMsg, GameView, Phase, PlayerInfo, PlayerStats, Ranking, Result, ServerMsg } from '../../shared/protocol';
@@ -345,7 +345,7 @@ export class Game {
       Object.assign(c, { w: DIFFS[c.diff].w, h: DIFFS[c.diff].h, mines: DIFFS[c.diff].mines });
     }
     if (typeof s.noGuess === 'boolean') c.noGuess = s.noGuess;
-    if (Number.isInteger(s.lives) && LIVES_OPTIONS.includes(s.lives!)) c.lives = s.lives!;
+    if (Number.isInteger(s.lives) && s.lives! >= 0 && s.lives! <= LIVES_MAX) c.lives = s.lives!;
     if (s.raceRule === 'death' || s.raceRule === 'penalty') c.raceRule = s.raceRule;
     if (typeof s.isPublic === 'boolean') c.isPublic = s.isPublic;
     this.settings = c;

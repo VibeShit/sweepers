@@ -260,6 +260,9 @@ input:focus { border-color: var(--accent); }
 [data-theme='classic'] .mode.on { background: #fff; border-color: #000080; }
 .custom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
 .custom label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+.lives-opt { display: inline-flex; gap: 6px; align-items: center; }
+input.lives-input { width: 82px; padding: 6px 8px; border-radius: 10px; font-size: 0.86rem; }
+input.lives-input.on { border-color: var(--accent); }
 .dims { font-size: 0.85rem; margin: -4px 0 4px; text-align: right; }
 .start-row { margin-top: 12px; display: flex; justify-content: flex-end; }
 .start-row .btn { width: 100%; }
