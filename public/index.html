@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Sweepers — multiplayer minesweeper</title>
+  <meta name="description" content="Classic minesweeper with friends: co-op, race and battle modes, live cursors, no-guess boards.">
+  <meta name="theme-color" content="#0b0f1c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b4b78'/%3E%3Ccircle cx='16' cy='17' r='7' fill='%23e8ecf7'/%3E%3Cpath d='M16 5v6M16 23v5M4 17h6M22 17h6M8 9l4 4M20 21l4 4M24 9l-4 4M12 21l-4 4' stroke='%23e8ecf7' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="bg"></div>
+
+  <section id="home" class="screen">
+    <div class="home-wrap">
+      <h1 class="logo" aria-label="Sweepers"></h1>
+      <p class="tagline">Classic minesweeper — with friends.</p>
+      <div class="card home-card">
+        <label class="field">
+          <span>Your name</span>
+          <input id="name" maxlength="16" placeholder="Sweeper" autocomplete="nickname">
+        </label>
+        <div class="swatches" id="home-colors"></div>
+        <div class="home-actions">
+          <button class="btn primary big" data-act="solo">▶ Play solo</button>
+          <button class="btn big" data-act="create">＋ Create room</button>
+          <button class="btn big" data-act="quick">⚡ Quick play</button>
+        </div>
+        <form class="join-row" id="join-form">
+          <input id="join-code" maxlength="8" placeholder="Room code" autocomplete="off" spellcheck="false">
+          <button class="btn" type="submit">Join</button>
+        </form>
+      </div>
+      <div class="card rooms-card">
+        <div class="card-head"><h2>Open rooms</h2><button class="icon-btn" data-act="refresh-rooms" title="Refresh">⟳</button></div>
+        <div id="rooms" class="rooms"></div>
+      </div>
+      <div id="my-stats" class="my-stats"></div>
+      <nav class="home-links">
+        <button class="link" data-act="help">How to play</button>
+        <button class="link" data-act="lb">Leaderboard</button>
+        <button class="link" data-act="prefs">Settings</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="lobby" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-act="leave" title="Leave room">←</button>
+      <div class="room-code">Room <b id="lobby-code"></b> <button class="btn small" data-act="copy">Copy link</button></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" data-act="help" title="How to play">?</button>
+      <button class="icon-btn" data-act="prefs" title="Settings">⚙</button>
+    </header>
+    <div class="lobby-grid">
+      <div class="card">
+        <div class="card-head"><h2>Players</h2><span id="lobby-count" class="muted"></span></div>
+        <div id="lobby-players" class="plist"></div>
+        <div class="swatches" id="lobby-colors"></div>
+        <button class="btn small" data-act="spectate" id="spectate-btn"></button>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Game</h2><span id="host-note" class="muted"></span></div>
+        <div id="lobby-settings"></div>
+        <div class="start-row"><button class="btn primary big" data-act="start" id="start-btn">Start game</button></div>
+      </div>
+      <div class="card chat-card">
+        <div class="card-head"><h2>Chat</h2></div>
+        <div class="chat-log" id="lobby-chat"></div>
+        <form class="chat-form" data-chat><input maxlength="200" placeholder="Say something…" autocomplete="off"></form>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-act="leave" title="Leave room">←</button>
+      <div class="room-code"><b id="game-code"></b> <span id="game-label" class="muted"></span></div>
+      <div class="spacer"></div>
+      <button class="btn small" data-act="to-lobby" id="lobby-btn" title="Back to lobby (host)">Lobby</button>
+      <button class="icon-btn" data-act="fit" title="Fit board (0)">⤢</button>
+      <button class="icon-btn" data-act="mute" id="mute-btn" title="Sound">🔊</button>
+      <button class="icon-btn" data-act="help" title="How to play">?</button>
+      <button class="icon-btn" data-act="prefs" title="Settings">⚙</button>
+    </header>
+    <div class="playfield" id="playfield">
+      <canvas id="board"></canvas>
+      <div class="hud">
+        <div class="led" id="hud-mines" title="Mines left">000</div>
+        <button class="face" id="face" data-act="face" title="">🙂</button>
+        <div class="led" id="hud-time" title="Time">000</div>
+      </div>
+      <div class="hud-sub" id="hud-sub"></div>
+      <div class="banner" id="banner"></div>
+      <div class="countdown" id="countdown"></div>
+      <div class="stun" id="stun"></div>
+      <div class="game-chat" id="game-chat">
+        <div class="chat-log" id="game-chat-log"></div>
+        <form class="chat-form" data-chat><input maxlength="200" placeholder="Enter to chat…" autocomplete="off"></form>
+      </div>
+      <button class="fab" id="flag-fab" data-act="flagmode" title="Toggle flag mode">⛏️</button>
+    </div>
+    <aside class="side" id="side">
+      <div id="side-list"></div>
+      <div class="emotes" id="emotes"></div>
+    </aside>
+  </section>
+
+  <div id="modal" class="modal-bg"><div class="modal card" id="modal-body"></div></div>
+  <div id="toasts"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
