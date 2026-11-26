@@ -22,7 +22,7 @@
 
 :root[data-theme='classic'] {
   --bg: #008080;
-  --bg2: #007070;
+  --bg2: #dcdcdc;
   --card: #c0c0c0;
   --card2: #d4d4d4;
   --line: #808080;
@@ -105,7 +105,7 @@ kbd { background: var(--card2); border: 1px solid var(--line); border-radius: 4p
 .btn.big { padding: 12px 18px; font-size: 1.02rem; }
 .btn.small { padding: 4px 10px; font-size: 0.85rem; border-radius: 8px; }
 [data-theme='classic'] .btn { border-radius: 0; background: #c0c0c0; }
-[data-theme='classic'] .btn.primary { background: #c0c0c0; color: #000; font-weight: 800; }
+[data-theme='classic'] .btn.primary { background: #c0c0c0; color: #000; font-weight: 800; border-color: #fff #808080 #808080 #fff; }
 .icon-btn {
   width: 36px; height: 36px; border-radius: 10px; flex: none;
   background: var(--card2); border: 1px solid var(--line);
