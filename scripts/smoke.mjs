@@ -57,6 +57,7 @@ await sleep(200);
 a.send({ t: 'start' });
 await sleep(400);
 expect(!!a.game && !!b.game, 'game view sent to both');
+if (mode === 'race') expect(a.game.boards.length === 1 && a.game.boards[0].b === a.you, 'racers only receive their own board');
 const bid = (c) => (mode === 'race' ? c.you : 0);
 // spam random opens/flags until the round ends
 const deadline = Date.now() + 60_000;

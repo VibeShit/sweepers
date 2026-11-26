@@ -340,6 +340,7 @@ input:focus { border-color: var(--accent); }
 @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
 .help-grid { display: grid; gap: 6px; }
 .help-grid div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; background: var(--bg2); padding: 7px 10px; border-radius: 8px; font-size: 0.9rem; }
+.small-note { font-size: 0.82rem; margin: 10px 0 0; }
 .modes-help { padding-left: 18px; line-height: 1.5; }
 .modes-help li { margin-bottom: 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }

@@ -240,14 +240,15 @@ export function renderSide(): void {
   let html = '';
   if (g.mode === 'race') {
     const order = ps.slice().sort((a, b) => (a.stats.finished ?? 1e12) - (b.stats.finished ?? 1e12) || Number(a.stats.dead) - Number(b.stats.dead)
-      || (g.boards.get(b.id)?.opened ?? 0) - (g.boards.get(a.id)?.opened ?? 0));
+      || b.stats.progress - a.stats.progress);
     html = `<div class="side-title">Race</div>` + order.map((p) => {
+      // rival boards are hidden from racers still running
       const b = g.boards.get(p.id);
-      const pct = b ? Math.floor((b.opened / safe) * 100) : 0;
+      const pct = Math.floor(((b?.opened ?? p.stats.progress) / safe) * 100);
       const st = p.stats.finished != null ? `🏁 ${fmtMs(p.stats.finished)}` : p.stats.dead ? '💀 out' : `${pct}%`;
       return `<button class="racer ${state.watching === p.id ? 'watching' : ''} ${p.connected ? '' : 'off'}" data-act="watch" data-id="${p.id}">
         <div class="racer-head"><span class="dot" style="--c:${p.color}"></span><span class="pname">${esc(p.name)}</span><span class="emote-slot" data-emote="${p.id}"></span><span class="rs">${st}</span></div>
-        <canvas class="mini" data-mini="${p.id}" style="--ar:${g.w}/${g.h}"></canvas>
+        ${b ? `<canvas class="mini" data-mini="${p.id}" style="--ar:${g.w}/${g.h}"></canvas>` : ''}
         <div class="bar"><i style="width:${pct}%;background:${p.color}"></i></div>
       </button>`;
     }).join('');
@@ -368,7 +369,8 @@ export function lbModal(kind: string, diff: string, entries: LbEntry[] | null): 
     : `<table class="lb"><thead><tr><th>#</th><th>${kind === 'race' ? 'Winner' : 'Players'}</th><th>Time</th><th>3BV/s</th><th></th></tr></thead><tbody>${entries.map((e, i) => `
       <tr><td>${i + 1}</td><td>${esc(e.names)}</td><td><b>${fmtMs(e.time)}</b></td><td>${(e.bbbv / (e.time / 1000)).toFixed(2)}</td>
       <td>${e.ng ? '<span class="pill" title="No-guess board">NG</span>' : ''} <span class="muted">${new Date(e.at).toLocaleDateString()}</span></td></tr>`).join('')}</tbody></table>`;
-  openModal(`<h2>Leaderboard</h2>${seg('lb-kind', kinds, kind)}${seg('lb-diff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), diff)}${rows}`, 'wide');
+  const note = kind === 'race' ? 'Winning times of races with 2+ players.' : 'Clean clears only — no mines hit.';
+  openModal(`<h2>Leaderboard</h2>${seg('lb-kind', kinds, kind)}${seg('lb-diff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), diff)}${rows}<p class="muted small-note">${note}</p>`, 'wide');
   const body = $('modal-body');
   body.dataset.kind = 'lb';
   body.dataset.lbKind = kind;

@@ -14,6 +14,8 @@ export interface PlayerStats {
   clicks: number;
   /** Race: finish time in ms (penalties included), null while playing. */
   finished: number | null;
+  /** Race: safe cells open on this player's board (start opening included). */
+  progress: number;
   /** Race sudden death: blew up. */
   dead: boolean;
   /** Server time until which this player can't act. */
@@ -112,7 +114,8 @@ export type ClientMsg =
   | { t: 'start' }
   | { t: 'lobby' }
   | { t: 'open'; x: number; y: number }
-  | { t: 'flag'; x: number; y: number }
+  /** `on`: desired state, so two players flagging the same cell at once don't cancel out. Omitted = toggle. */
+  | { t: 'flag'; x: number; y: number; on?: boolean }
   | { t: 'chord'; x: number; y: number }
   | { t: 'cur'; b: number; x: number; y: number }
   | { t: 'ping'; b: number; x: number; y: number }

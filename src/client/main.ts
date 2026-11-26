@@ -340,7 +340,8 @@ function act(kind: 'open' | 'flag' | 'chord', i: number): void {
   }
   if (kind === 'flag' && g.mode === 'coop' && !g.startAt) return;
   if (kind === 'open' && b.flags.has(i)) return;
-  send({ t: kind, x: i % g.w, y: Math.floor(i / g.w) });
+  const x = i % g.w, y = Math.floor(i / g.w);
+  send(kind === 'flag' ? { t: 'flag', x, y, on: !b.flags.has(i) } : { t: kind, x, y });
 }
 
 /** Cells shown pressed while the mouse is held: the cell itself, or a number's hidden neighbors. */
@@ -385,6 +386,8 @@ interface Ptr { id: number; x: number; y: number; sx: number; sy: number; type: 
 const ptrs = new Map<number, Ptr>();
 let panning = false;
 let chordHeld = false;
+/** A two-button chord already fired; ignore the final pointerup. */
+let chordDone = false;
 let longPress = 0;
 let longFired = false;
 let pinchDist = 0;
@@ -458,6 +461,23 @@ canvas.addEventListener('pointermove', (e) => {
   p.x = x;
   p.y = y;
   if (!g) return;
+  // a second mouse button pressed/released while one is held only shows up as pointermove
+  if (p.type === 'mouse' && !panning && p.button !== 1) {
+    if ((e.buttons & 3) === 3 && !chordHeld) {
+      chordHeld = true;
+      pressed = pressPreview(cellAt(x, y), true);
+      setPressing(canAct());
+      return;
+    }
+    if (chordHeld && (e.buttons & 3) !== 3) {
+      chordHeld = false;
+      chordDone = true;
+      pressed = [];
+      setPressing(false);
+      act('chord', cellAt(x, y));
+      return;
+    }
+  }
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -493,17 +513,18 @@ function endPointer(e: PointerEvent, cancel: boolean): void {
   if (!ptrs.size) panning = false;
   pressed = [];
   setPressing(false);
-  if (cancel || wasPanning || longFired) {
+  if (cancel || wasPanning || longFired || chordDone) {
     chordHeld = false;
+    chordDone = false;
     return;
   }
   const [x, y] = localXY(e);
   const i = cellAt(x, y);
   if (p.type === 'mouse') {
     if (chordHeld) {
-      // release of a two-button / middle chord
-      chordHeld = (e.buttons & 3) !== 0 && p.button !== 1;
-      if (!chordHeld) act('chord', i);
+      // release of a middle-click or two-button chord
+      chordHeld = false;
+      act('chord', i);
       return;
     }
     if (p.button !== 0) return;

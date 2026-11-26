@@ -62,10 +62,13 @@ scripts/           build-client.mjs, sim.ts/sim.mjs, smoke.mjs.
 ## Game rules in one screen
 
 - Modes: **coop** (one shared board, shared lives `settings.lives`, 0 = unlimited; first click generates the board so it is always an opening), **race** (identical boards per player, pre-opened start cell, 3s countdown; `raceRule` death = out, penalty = +10s; after the first finisher the rest get `RACE_GRACE_MS`), **battle** (one shared board, pre-opened start, +1 per safe cell opened incl. cascades, mine = `BATTLE_MINE_POINTS` + stun, flags private per player).
+- Race boards share one layout, so a racer still running must never see another board (or its booms): `Game.seesBoard` filters `view()`, and board messages go through `Game.emitBoard`. Racers get the full view once they finish or die, everyone at round end. The sidebar uses `PlayerStats.progress` for hidden boards. If all running racers disconnect, `deadline` drops to `RACE_AWAY_MS` (restored to `graceDeadline` on reconnect).
 - Hitting a mine you survive stuns you for `STUN_MS`; the cell becomes `CELL.BOOM` which counts as a known mine for chords/counters.
+- `flag` messages carry the desired state (`on`), so two players flagging the same cell at once don't cancel out.
 - Flags block opening for whoever placed them (coop/race: anyone's flag on the shared/own board blocks; battle: only your own). Flood fill ignores and clears flags.
 - No-guess generation retries random layouts until `solver.solvable` passes, within `NOGUESS_WORK` (attempts × cells). `Date.now()` does not advance during CPU work on Workers, so budgets must be work-based, not time-based.
-- End of round: mines are revealed (`CELL.MINE`), wrong flags marked (`CELL.WRONG_FLAG`), `Result` with ranking is broadcast; preset-difficulty wins go to the leaderboard (coop with 1 player = `solo`; race only with ≥2 players).
+- End of round: mines are revealed (`CELL.MINE`), wrong flags marked (`CELL.WRONG_FLAG`), `Result` with ranking is broadcast; preset-difficulty wins go to the leaderboard (coop with 1 player = `solo`, and only clean clears with no mine hit; race only with ≥2 players).
+- Browsers report a second mouse button pressed/released while another is held as `pointermove`, not `pointerdown`/`pointerup` — two-button chording is detected there (`main.ts`).
 - Late joiners: coop/battle join the running round; race joiners spectate until the next round. More than `MAX_PLAYERS` active → spectator.
 
 ## Conventions

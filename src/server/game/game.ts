@@ -10,6 +10,8 @@ import { Board } from './board';
 
 /** Race: after the first finisher, everyone else gets this long. */
 export const RACE_GRACE_MS = 60_000;
+/** Race: if every racer still running is disconnected, the round ends after this long. */
+const RACE_AWAY_MS = 30_000;
 /** Disconnected players are dropped from the lobby after this long. */
 const STALE_MS = 60_000;
 
@@ -30,6 +32,7 @@ export interface Player {
   lastChat: number;
   lastPing: number;
   lastEmote: number;
+  lastProfile: number;
 }
 
 export interface RunRecord {
@@ -42,7 +45,7 @@ export interface RunRecord {
   bbbv: number;
 }
 
-const freshStats = (): PlayerStats => ({ revealed: 0, score: 0, hits: 0, clicks: 0, finished: null, dead: false, stunnedUntil: 0 });
+const freshStats = (): PlayerStats => ({ revealed: 0, score: 0, hits: 0, clicks: 0, finished: null, progress: 0, dead: false, stunnedUntil: 0 });
 
 export function cleanName(s: unknown): string {
   return String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
@@ -59,6 +62,8 @@ export class Game {
   livesLeft = 0;
   startAt = 0;
   deadline = 0;
+  /** Race: deadline set by the first finisher (0 = none); `deadline` may be earlier while everyone is away. */
+  graceDeadline = 0;
   start = -1;
   result: Result | null = null;
   /** Source of seeds; the room uses Math.random, the sim a seeded rng. */
@@ -138,6 +143,11 @@ export class Game {
       const n = cleanName(name);
       if (n) p.name = n;
       if (!this.players.get(this.host)?.connected) this.host = p.id;
+      if (!p.spectator && !p.playing && this.settings.mode !== 'race' && (this.phase === 'playing' || this.phase === 'countdown')) p.playing = true;
+      if (this.settings.mode === 'race' && this.phase === 'playing' && this.deadline !== this.graceDeadline) {
+        this.deadline = this.graceDeadline;
+        this.status();
+      }
       this.dirty();
       this.sendGameTo(p.id);
       return { player: p };
@@ -148,7 +158,7 @@ export class Game {
     const p: Player = {
       id, token: crypto.randomUUID(), name: cleanName(name) || `Player ${id}`, color: this.freeColor(color),
       connected: true, leftAt: 0, spectator, playing: false, wins: 0, stats: freshStats(), penalty: 0, flags: new Set(),
-      lastChat: 0, lastPing: 0, lastEmote: 0,
+      lastChat: 0, lastPing: 0, lastEmote: 0, lastProfile: 0,
     };
     // late joiners hop straight onto shared boards; racers wait for the next round
     if (!spectator && (this.phase === 'playing' || this.phase === 'countdown') && this.settings.mode !== 'race') p.playing = true;
@@ -198,10 +208,23 @@ export class Game {
     return this.settings.mode === 'race' ? p.id : 0;
   }
 
+  /** Race: racers still running only see their own board (all boards share one layout). */
+  private seesBoard(to: number, bid: number): boolean {
+    if (this.settings.mode !== 'race' || bid === to || this.phase === 'over') return true;
+    const p = this.players.get(to);
+    return !p || !p.playing || p.stats.dead || p.stats.finished !== null;
+  }
+
+  /** Emit a message about board `bid` to everyone allowed to see it. */
+  private emitBoard(bid: number, msg: ServerMsg): void {
+    if (this.settings.mode !== 'race') return this.emit(msg);
+    for (const p of this.players.values()) if (p.connected && this.seesBoard(p.id, bid)) this.emit(msg, p.id);
+  }
+
   view(to: number): GameView {
     const s = this.settings;
     const me = this.players.get(to);
-    const boards = [...this.boards].map(([b, bd]) => ({
+    const boards = [...this.boards].filter(([b]) => this.seesBoard(to, b)).map(([b, bd]) => ({
       b,
       cells: Array.from(bd.view),
       by: Array.from(bd.by),
@@ -240,9 +263,10 @@ export class Game {
         if (isHost && this.phase !== 'lobby') this.toLobby();
         return;
       case 'open':
-      case 'flag':
       case 'chord':
         return this.act(p, m.t, m.x, m.y);
+      case 'flag':
+        return this.act(p, m.t, m.x, m.y, typeof m.on === 'boolean' ? m.on : undefined);
       case 'cur': {
         if (!this.validXY(m.x, m.y) || !this.boards.has(m.b)) return;
         this.cursors.set(id, [m.b, m.x, m.y]);
@@ -290,8 +314,13 @@ export class Game {
         return;
       }
       case 'profile': {
+        if (this.now - p.lastProfile < 1000) return;
+        p.lastProfile = this.now;
         const n = cleanName(m.name);
-        if (n) p.name = n;
+        if (n && n !== p.name) {
+          this.sys(`${p.name} is now ${n}`);
+          p.name = n;
+        }
         if (typeof m.color === 'string') p.color = this.freeColor(m.color, id) === m.color ? m.color : p.color;
         this.dirty();
         return;
@@ -341,6 +370,7 @@ export class Game {
     this.cursors.clear();
     this.result = null;
     this.deadline = 0;
+    this.graceDeadline = 0;
     this.livesLeft = s.lives;
     const base = new Board(s.w, s.h, s.mines);
     if (s.mode === 'coop') {
@@ -358,6 +388,8 @@ export class Game {
       for (const [id, b] of bs) {
         b.open(this.start, -1);
         this.boards.set(id, b);
+        const p = this.players.get(id);
+        if (p) p.stats.progress = b.safeOpen;
       }
       this.phase = 'countdown';
       this.startAt = this.now + COUNTDOWN_MS;
@@ -405,14 +437,14 @@ export class Game {
 
   // ---------- actions ----------
 
-  private act(p: Player, kind: 'open' | 'flag' | 'chord', x: unknown, y: unknown): void {
+  private act(p: Player, kind: 'open' | 'flag' | 'chord', x: unknown, y: unknown, on?: boolean): void {
     if (this.phase !== 'playing' || !p.playing || !this.validXY(x, y)) return;
     if (p.stats.dead || p.stats.finished !== null || p.stats.stunnedUntil > this.now) return;
     const bid = this.boardId(p);
     const b = this.boards.get(bid);
     if (!b) return;
     const i = (y as number) * this.settings.w + (x as number);
-    if (kind === 'flag') return this.flag(p, b, bid, i);
+    if (kind === 'flag') return this.flag(p, b, bid, i, on);
     const flagged = this.flaggedFn(p, b);
     let targets: number[];
     if (kind === 'chord') {
@@ -438,6 +470,7 @@ export class Game {
     p.stats.clicks++;
     const safe = changed.length - booms.length;
     p.stats.revealed += safe;
+    if (this.settings.mode === 'race') p.stats.progress = b.safeOpen;
     if (this.settings.mode === 'battle') {
       p.stats.score += safe;
       // opened cells drop everyone's private flags on them
@@ -446,35 +479,38 @@ export class Game {
     this.sendCells(bid, b, changed);
     for (const t of booms) if (this.phase === 'playing') this.boom(p, b, bid, t);
     this.dirty();
-    if (this.phase === 'playing' && b.cleared) this.cleared(p);
+    if (this.phase === 'playing' && b.cleared && !p.stats.dead) this.cleared(p);
   }
 
   private flaggedFn(p: Player, b: Board): (j: number) => boolean {
     return this.settings.mode === 'battle' ? (j) => p.flags.has(j) : (j) => b.flags[j] >= 0;
   }
 
-  private flag(p: Player, b: Board, bid: number, i: number): void {
+  private flag(p: Player, b: Board, bid: number, i: number, want?: boolean): void {
     if (!b.isHidden(i) || !b.generated) return;
     if (this.settings.mode === 'battle') {
-      const on = !p.flags.has(i);
+      const on = want ?? !p.flags.has(i);
+      if (on === p.flags.has(i)) return;
       if (on) p.flags.add(i);
       else p.flags.delete(i);
       this.emit({ t: 'flag', b: bid, i, by: on ? p.id : -1 }, p.id);
       return;
     }
-    b.flags[i] = b.flags[i] >= 0 ? -1 : p.id;
-    this.emit({ t: 'flag', b: bid, i, by: b.flags[i] });
+    const on = want ?? b.flags[i] < 0;
+    if (on === b.flags[i] >= 0) return;
+    b.flags[i] = on ? p.id : -1;
+    this.emitBoard(bid, { t: 'flag', b: bid, i, by: b.flags[i] });
   }
 
   private sendCells(bid: number, b: Board, changed: number[]): void {
     const c: number[] = [];
     for (const i of changed) c.push(i, b.view[i], b.by[i]);
-    this.emit({ t: 'cells', b: bid, c });
+    this.emitBoard(bid, { t: 'cells', b: bid, c });
   }
 
   private boom(p: Player, b: Board, bid: number, i: number): void {
     p.stats.hits++;
-    this.emit({ t: 'boom', b: bid, i, by: p.id });
+    this.emitBoard(bid, { t: 'boom', b: bid, i, by: p.id });
     const s = this.settings;
     const stun = () => (p.stats.stunnedUntil = this.now + STUN_MS);
     if (s.mode === 'coop') {
@@ -500,6 +536,8 @@ export class Game {
     }
     p.stats.dead = true;
     this.sendCells(bid, b, b.revealMines((j) => b.flags[j] >= 0));
+    // now out of the race, they may watch everyone else
+    this.emit({ t: 'game', game: this.view(p.id) }, p.id);
     this.sys(`💥 ${p.name} is out!`);
     this.checkRaceEnd();
   }
@@ -510,31 +548,40 @@ export class Game {
     p.stats.finished = this.now - this.startAt + p.penalty;
     const place = this.participants().filter((o) => o.stats.finished !== null).length;
     this.sys(`🏁 ${p.name} finished ${ordinal(place)} in ${fmtTime(p.stats.finished)}`);
-    if (place === 1 && !this.deadline) {
-      this.deadline = this.now + RACE_GRACE_MS;
+    if (place === 1) {
+      this.graceDeadline = this.deadline = this.now + RACE_GRACE_MS;
       this.status();
     }
+    this.emit({ t: 'game', game: this.view(p.id) }, p.id);
     this.checkRaceEnd();
   }
 
   private checkRaceEnd(): void {
     if (this.phase !== 'playing' || this.settings.mode !== 'race') return;
-    const live = this.participants().some((o) => o.connected && !o.stats.dead && o.stats.finished === null);
-    if (!live) this.end();
+    const live = this.participants().filter((o) => !o.stats.dead && o.stats.finished === null);
+    if (!live.length) return this.end();
+    // everyone still running dropped: give them a while to come back instead of ending at once
+    if (!live.some((o) => o.connected) && (!this.deadline || this.deadline > this.now + RACE_AWAY_MS)) {
+      this.deadline = this.now + RACE_AWAY_MS;
+      this.status();
+    }
   }
 
   private end(): void {
     if (this.phase === 'over') return;
     const s = this.settings;
+    // racers who couldn't see the other boards get them all now
+    const blind = s.mode === 'race' ? [...this.players.values()].filter((p) => p.connected && [...this.boards.keys()].some((b) => !this.seesBoard(p.id, b))) : [];
     this.phase = 'over';
     this.deadline = 0;
+    for (const p of blind) this.emit({ t: 'game', game: this.view(p.id) }, p.id);
     for (const [bid, b] of this.boards) {
       const changed = b.revealMines(s.mode === 'battle' ? () => false : (j) => b.flags[j] >= 0);
       if (changed.length) this.sendCells(bid, b, changed);
     }
     const ps = this.participants();
     const elapsed = this.startAt ? this.now - this.startAt : 0;
-    const coopWon = s.mode === 'coop' && !!this.boards.get(0)?.cleared;
+    const coopWon = s.mode === 'coop' && !!this.boards.get(0)?.cleared && !(s.lives && this.livesLeft <= 0);
     const key = (p: Player): number[] => {
       if (s.mode === 'battle') return [-p.stats.score, -p.stats.revealed];
       if (s.mode === 'race') return [p.stats.finished ?? Infinity, p.stats.dead ? 1 : 0, -p.stats.revealed];
@@ -569,7 +616,8 @@ export class Game {
     if (!this.onRecord || s.diff === 'custom' || !r.won) return;
     let rec: RunRecord | null = null;
     const base = { diff: s.diff, ng: s.noGuess, bbbv: r.bbbv };
-    if (s.mode === 'coop') {
+    // co-op/solo times only count for clean clears: lives would otherwise let you brute-force guesses
+    if (s.mode === 'coop' && !ps.some((p) => p.stats.hits)) {
       rec = { ...base, kind: ps.length === 1 ? 'solo' : 'coop', time: r.timeMs, names: ps.map((p) => p.name).join(', '), players: ps.length };
     } else if (s.mode === 'race' && ps.length > 1 && r.ranking[0]?.time != null) {
       rec = { ...base, kind: 'race', time: r.ranking[0].time, names: r.ranking[0].name, players: ps.length };
