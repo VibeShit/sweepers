@@ -12,6 +12,8 @@
       { "name": "LEADERBOARD", "class_name": "Leaderboard" }
     ]
   },
+  // per-IP limit on /api/* (period must be 10 or 60 seconds)
+  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 10 } }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Registry", "Leaderboard"] }],
   "observability": { "enabled": true }
 }
