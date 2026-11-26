@@ -24,6 +24,7 @@ After changing `wrangler.jsonc`, run `npm run types` to regenerate `worker-confi
 3. With `npm run dev` running: `npm run smoke -- http://127.0.0.1:8787 battle beginner` (also try `race` / `coop`).
 4. For visual/UI changes, screenshot with headless Chromium + `puppeteer-core` (keep the driver outside the repo, e.g. `/tmp`). Gotchas: call `page.bringToFront()` before interacting with or screenshotting a page when several are open (background tabs stall); set prefs before load with `evaluateOnNewDocument(() => localStorage.setItem('sw:prefs', '{"theme":"classic","volume":0}'))`.
    - `/?auto=1&name=Bot&mode=race&diff=expert` creates a private room and starts a solo round.
+   - Mouse panning is a middle-button drag (left-drag only moves the press highlight); touch pans with one finger.
    - `window.__sw` exposes `{ state, view, send, fx }`. `view.toScreen(x, y)` gives the CSS-pixel center of a cell relative to the `#board` canvas; `send({ t: 'open', x, y })` acts directly.
    - A deduction bot that reads `__sw.state` and plays perfectly on no-guess boards is easy to write (single-cell + subset rules); use it to reach win screens.
 

@@ -331,7 +331,7 @@ export function helpModal(): void {
       <div><b>Open</b><span>Left click · tap</span></div>
       <div><b>Flag</b><span>Right click · long-press · Space · flag mode 🚩</span></div>
       <div><b>Chord</b><span>Click a number whose flags are all placed to open the rest (or middle click / both buttons)</span></div>
-      <div><b>Pan / zoom</b><span>Drag · scroll wheel · pinch · <kbd>0</kbd> to fit</span></div>
+      <div><b>Pan / zoom</b><span>Middle-drag · scroll wheel · drag/pinch on touch · <kbd>0</kbd> to fit</span></div>
       <div><b>Ping</b><span><kbd>Alt</kbd>+click or <kbd>Q</kbd> over a tile</span></div>
       <div><b>Emotes</b><span><kbd>1</kbd>–<kbd>8</kbd></span></div>
       <div><b>Chat</b><span><kbd>Enter</kbd></span></div>

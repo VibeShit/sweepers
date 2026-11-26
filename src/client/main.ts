@@ -486,8 +486,10 @@ canvas.addEventListener('pointermove', (e) => {
     view.pan(dx / 2, dy / 2, g.w, g.h);
     return;
   }
-  if (!panning && Math.hypot(x - p.sx, y - p.sy) > (p.type === 'mouse' ? 8 : 10) && (p.type !== 'mouse' || p.button === 0) && !chordHeld) {
+  // mouse pans with a middle-button drag (a middle click without moving still chords); touch pans with one finger
+  if (!panning && Math.hypot(x - p.sx, y - p.sy) > (p.type === 'mouse' ? 8 : 10) && (p.type !== 'mouse' || p.button === 1)) {
     panning = true;
+    chordHeld = false;
     clearTimeout(longPress);
     pressed = [];
     setPressing(false);
