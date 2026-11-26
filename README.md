@@ -1,6 +1,6 @@
 # Sweepers
 
-Classic minesweeper — with friends. Runs on Cloudflare Workers + Durable Objects.
+Classic minesweeper — with friends. Runs on Cloudflare Workers + Durable Objects. Play it at https://sweepers.vibeshit.workers.dev
 
 - **Co-op** — one board, shared lives, live cursors. Clear it together.
 - **Race** — everyone gets the same board. First to clear it wins; watch your rivals' boards live.
